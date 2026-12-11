@@ -7,7 +7,6 @@ export interface Keyword {
 
 export interface Parameter {
     readonly name: string; // Parameter name
-    readonly standalone: boolean; // Parameter may appear on an HTML element with no nd-keyword
     readonly needsvalue: boolean; // Parameter needs a value
 }
 

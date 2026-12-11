@@ -1,9 +1,9 @@
 import { AbstractProcessor } from "./abstract_processor";
 import { Select } from "../modules/select";
 import { Util } from "../modules/util";
-import { check_fragment, KEYWORDS } from "../syntax/syntax";
+import { KEYWORDS } from "../syntax/syntax";
 
-export class SelectHandler extends AbstractProcessor {
+export class SelectProcessor extends AbstractProcessor {
     constructor() {
         super();
     }
@@ -11,7 +11,7 @@ export class SelectHandler extends AbstractProcessor {
     process = (fragment: Element) => {
         fragment.querySelectorAll(`[${KEYWORDS.SELECT.name}]`).forEach((element) => {
             this.logger.info(`Processing element ${Util.truncate(element.outerHTML)}`);
-            const xx = new Select(element as HTMLSelectElement);
+            new Select(element as HTMLSelectElement);
         });
     };
 

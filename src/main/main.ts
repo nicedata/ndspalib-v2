@@ -11,7 +11,8 @@ import { VersionProcessor } from "../processors/version_processor";
 import { NavProcessor } from "../processors/nav_processor";
 import { TestProcessor } from "../processors/test_processor";
 import { ContextProcessor } from "../processors/context_processor";
-import { SelectHandler } from "../processors/select_handler";
+import { SelectProcessor } from "../processors/select_processor";
+import { FormProcessor } from "../processors/form_processor";
 
 declare global {
     var nd_core: Core;
@@ -20,22 +21,23 @@ declare global {
 /**
  * Initialize the document with required elements and styles.
  */
-const initialize_document = () => {
-    const styles = `<style id="nd-style">${ND_STYLES}</style>`;
+const insert_styles = () => {
+    const styles = `<style id="nd-styles">${ND_STYLES}</style>`;
     // Add the custom style sheet
     let fragment = Util.create_fragment(styles);
-    document.querySelector("head")?.lastElementChild?.after(fragment);
+    document.head.append(fragment);
 };
 
-Core.init().then((core: Core) => {
+Core.init().then((core: Core): void => {
     console.info(BANNER);
     console.info(`INFO | Core | ${PROGNAME} : initializing...`);
     nd_core = core;
 });
 
+
 const on_dom_loaded = (): void => {
     removeEventListener("DOMContentLoaded", on_dom_loaded);
-    initialize_document();
+    insert_styles();
     nd_core.set_main_container();
     console.info(`INFO | Core | ${PROGNAME} : ready !`);
     check_fragment(document.body);
@@ -49,9 +51,8 @@ const on_dom_loaded = (): void => {
         EnvironmentProcessor.getInstance(),
         TestProcessor.getInstance(),
         ContextProcessor.getInstance(),
-        SelectHandler.getInstance(),
-
-
+        SelectProcessor.getInstance(),
+        FormProcessor.getInstance(),
     ];
     Util.refresh(document.body);
 };

@@ -35,7 +35,7 @@ export class DialogFactory {
         }
 
         // Get the dialog type
-        const dialog_type = template.dataset['type'] as string;
+        const dialog_type = template.getAttribute(PARAMETERS.TYPE.name);
         if (!dialog_type) {
             logger.error(`Template '${template_id}' has no 'data-type' attribute.`);
             return null;

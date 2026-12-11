@@ -129,7 +129,7 @@ export class Fetcher {
         return;
     }
 
-    private async send_form(form: HTMLFormElement, operation = "accept") {
+    async send_form(form: HTMLFormElement, operation = "accept") {
         const formdata = new FormData(form);
         formdata.append("nd-form_id", form.dataset.ndtrack ?? "");
         formdata.append("nd-form_operation", operation);
@@ -152,7 +152,7 @@ export class Fetcher {
     public redirect_to = (url: string): void => {
         // Check if URL is site internal
         if (!Util.is_internal_url(url)) {
-            this.logger.error(`Cannot navigate to '${url}'. Only relative URLs are allowed !`);
+            this.logger.error(`Cannot navigate to '${url}'. Only site internal URLs are allowed !`);
             return;
         }
 

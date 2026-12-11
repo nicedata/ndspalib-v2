@@ -1,8 +1,10 @@
-import { AbstractDialog } from "./abstract_dialog";
+import { AbstractDialog, DATA_ACCEPT_SELECTOR } from "./abstract_dialog";
 import { DialogResult } from "../../main/types";
+import { Util } from "../../modules/util";
+import { KEYWORDS, SYNTAX } from "../../syntax/syntax";
+import { CLICK, KEYDOWN } from "../../main/constants";
 
-
-const HTML_TEMPLATE = `
+const HTML_TEMPLATE = Util.compress(`
 <dialog id="$id" class="nd-modal" role="document">
     <div class="nd-modal-content">
         <h5 class="nd-header">$title</h5>
@@ -11,25 +13,16 @@ const HTML_TEMPLATE = `
             <button data-accept class="btn btn-danger me-2" style="width: 7rem">$accept_label</button>
         </div>
     </div>
-</dialog>`;
+</dialog>`);
 
-const DEFAULTS: Record<string, string> = {
-    title: 'Info dialog title (unset)',
-    message: 'Info message (unset)',
-    accept_label: '?Confirm',
-};
+const syntax = SYNTAX.find(s => s.keyword === KEYWORDS.DIALOG);
 
 
 export class DlgInfo extends AbstractDialog {
     private accept_btn?: HTMLButtonElement;
 
-    constructor(private element: Element) {
+    constructor(element: Element) {
         super(element, HTML_TEMPLATE);
-
-        // Set eventually unset values    
-        for (let key in DEFAULTS) {
-            this.params.set(key, DEFAULTS[key]);
-        }
     }
 
     private accept_handler = () => {
@@ -37,15 +30,22 @@ export class DlgInfo extends AbstractDialog {
         this.close();
     };
 
-    close = () => {
-        this.accept_btn?.removeEventListener('click', this.accept_handler);
-        this.dialog_instance?.remove();
+    escape_handler = (evt: KeyboardEvent): void => {
+        if (!this.is_esc_key(evt)) return;
+        this.return_value = DialogResult.ESCAPED;
+        this.close();
     };
 
 
+    close = () => {
+        this.accept_btn?.removeEventListener(CLICK, this.accept_handler);
+        document.removeEventListener(KEYDOWN, this.escape_handler);
+        this.dialog_instance?.remove();
+    };
 
     attach_event_handlers = (): void => {
-        this.accept_btn = this.dialog_instance?.querySelector('[data-accept]') as HTMLButtonElement;
-        this.accept_btn?.addEventListener('click', this.accept_handler);
+        this.accept_btn = this.dialog_instance?.querySelector(DATA_ACCEPT_SELECTOR) as HTMLButtonElement;
+        this.accept_btn?.addEventListener(CLICK, this.accept_handler);
+        document.addEventListener(KEYDOWN, this.escape_handler);
     };
 }

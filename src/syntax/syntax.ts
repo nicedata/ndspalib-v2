@@ -16,8 +16,11 @@ export const KEYWORDS: Record<string, Keyword> = {
     NAV: { name: 'nd-nav', tags: [WILDCARD] },
     VERSION: { name: 'nd-version', tags: [WILDCARD] },
     POLL: { name: 'nd-poll', tags: [WILDCARD] },
-    CONTEXT: { name: 'nd-context', tags: ['template'] },
     SELECT: { name: 'nd-select', tags: ['select'] },
+    FORM: { name: 'nd-form', tags: ['form'] },
+    // 
+    CONTEXT: { name: 'nd-context', tags: ['template'] },
+    DIALOG: { name: 'nd-dialog', tags: ['template'] },
     // TODO : check if used !
     ENV: { name: 'nd-env', tags: [WILDCARD] },
     TEST: { name: 'nd-test', tags: [WILDCARD] },
@@ -26,47 +29,77 @@ export const KEYWORDS: Record<string, Keyword> = {
 const NO_KEYWORD: Keyword = { name: 'no-keyword', tags: [WILDCARD] };
 
 export const PARAMETERS: Record<string, Parameter> = {
+    ID: { name: 'id', needsvalue: true },
     // Parameter appearing beside of a keyword
-    INFORM: { name: 'nd-inform', standalone: false, needsvalue: true },
-    KEY: { name: 'nd-key', standalone: false, needsvalue: true },
-    INTERVAL: { name: 'nd-interval', standalone: false, needsvalue: true },
-    ACTION: { name: 'nd-action', standalone: false, needsvalue: true },
-    PARAMS: { name: 'nd-params', standalone: false, needsvalue: true },
-    DIALOG: { name: 'nd-dialog', standalone: false, needsvalue: true },
-    SELECTED: { name: 'nd-selected', standalone: false, needsvalue: true },
-    DEFAULT: { name: 'nd-default', standalone: false, needsvalue: true },
-    PARAMETER: { name: 'nd-params', standalone: false, needsvalue: true },
+    INFORM: { name: 'nd-inform', needsvalue: true },
+    KEY: { name: 'nd-key', needsvalue: true },
+    INTERVAL: { name: 'nd-interval', needsvalue: true },
+    ACTION: { name: 'nd-action', needsvalue: true },
+    PARAMS: { name: 'nd-params', needsvalue: true },
+    DIALOG: { name: 'nd-dialog-id', needsvalue: true },
+    SELECTED: { name: 'nd-selected', needsvalue: true },
+    DEFAULT: { name: 'nd-default', needsvalue: true },
+    PARAMETER: { name: 'nd-params', needsvalue: true },
+
     // Standalone parameters (no keyword needed)
-    URL: { name: 'nd-url', standalone: true, needsvalue: true },
-    TARGET: { name: 'nd-target', standalone: true, needsvalue: true },
-    SHOWFOR: { name: 'nd-show-for', standalone: true, needsvalue: true },
-    HIDEFOR: { name: 'nd-hide-for', standalone: true, needsvalue: true },
-    FOLLOW: { name: 'nd-follow', standalone: true, needsvalue: false },
-    SYNC: { name: 'nd-sync', standalone: true, needsvalue: false },
-    ACTIVATE: { name: 'nd-activate', standalone: true, needsvalue: false },
-    HIDERESET: { name: 'nd-hide-reset', standalone: true, needsvalue: false },
+    URL: { name: 'nd-url', needsvalue: true },
+    TARGET: { name: 'nd-target', needsvalue: true },
+    SHOWFOR: { name: 'nd-show-for', needsvalue: true },
+    HIDEFOR: { name: 'nd-hide-for', needsvalue: true },
+    FETCH: { name: 'nd-fetch', needsvalue: false },
+    SYNC: { name: 'nd-sync', needsvalue: false },
+    ACTIVATE: { name: 'nd-activate', needsvalue: false },
+    RESET: { name: 'nd-reset', needsvalue: false },
+    SETCONTEXT: { name: 'nd-set-context', needsvalue: true },
+
+    // Dialog parameters
+    TYPE: { name: 'nd-type', needsvalue: true },
+    TITLE: { name: 'nd-title', needsvalue: true },
+    MESSAGE: { name: 'nd-message', needsvalue: true },
+    ACCEPT_LABEL: { name: 'nd-accept-label', needsvalue: true },
+    CONFIRM_LABEL: { name: 'nd-confirm-label', needsvalue: true },
+    DISMISS_LABEL: { name: 'nd-dismiss-label', needsvalue: true },
+    DISMISS_URL: { name: 'nd-dismiss-url', needsvalue: true },
+
+
     // Standalone data- parameters
-    TRACKID: { name: 'data-ndtrack', standalone: true, needsvalue: false },
-    NAME: { name: 'data-name', standalone: false, needsvalue: true },
-    SHOW: { name: 'data-show', standalone: false, needsvalue: true },
-    HIDE: { name: 'data-hide', standalone: false, needsvalue: true },
-    DISABLE: { name: 'data-disable', standalone: false, needsvalue: true },
-    ENABLE: { name: 'data-enable', standalone: false, needsvalue: true },
-    REMOVE: { name: 'data-remove', standalone: false, needsvalue: true },
-    RESET: { name: 'data-reset', standalone: false, needsvalue: true },
+    TRACKID: { name: 'data-ndtrack', needsvalue: false },
+    TIMER: { name: 'data-ndtimer', needsvalue: false },
+    NAME: { name: 'data-name', needsvalue: true },
+    SHOW: { name: 'data-show', needsvalue: true },
+    HIDE: { name: 'data-hide', needsvalue: true },
+    DATA_DISABLE: { name: 'data-disable', needsvalue: true },
+    DATA_ENABLE: { name: 'data-enable', needsvalue: true },
+    DATA_REMOVE: { name: 'data-remove', needsvalue: true },
+    DATA_RESET: { name: 'data-reset', needsvalue: true },
+    DATA_ACCEPT: { name: 'data-accept', needsvalue: true },
+    DISMISS: { name: 'data-dismiss', needsvalue: true },
 };
 
-const SYNTAX: Syntax[] = [
+export const SYNTAX: Syntax[] = [
     // Keyword syntax
     { keyword: KEYWORDS.VERSION, requires: [], requires_all: false, optional: [] },
     { keyword: KEYWORDS.MAIN, requires: [PARAMETERS.URL], requires_all: true, optional: [PARAMETERS.TARGET] },
     { keyword: KEYWORDS.SOURCE, requires: [PARAMETERS.URL], requires_all: true, optional: [PARAMETERS.TARGET] },
     { keyword: KEYWORDS.NAV, requires: [PARAMETERS.URL, PARAMETERS.TARGET], requires_all: true, optional: [PARAMETERS.DIALOG, PARAMETERS.PARAMETER] },
-    { keyword: KEYWORDS.SELECT, requires: [PARAMETERS.TARGET, PARAMETERS.INFORM], requires_all: false, optional: [PARAMETERS.URL, PARAMETERS.SELECTED, PARAMETERS.DEFAULT] },
     { keyword: KEYWORDS.CONTEXT, requires: [PARAMETERS.NAME], requires_all: true, optional: [PARAMETERS.SHOW, PARAMETERS.HIDE, PARAMETERS.ENABLE, PARAMETERS.DISABLE, PARAMETERS.REMOVE, PARAMETERS.RESET] },
+    { keyword: KEYWORDS.POLL, requires: [PARAMETERS.URL, PARAMETERS.ACTION], requires_all: false, optional: [PARAMETERS.INTERVAL] },
+    { keyword: KEYWORDS.FORM, requires: [PARAMETERS.TARGET], requires_all: true, optional: [PARAMETERS.DIALOG] },
+    { // Checked 11.12.2025
+        keyword: KEYWORDS.DIALOG,
+        requires: [PARAMETERS.ID, PARAMETERS.TYPE],
+        requires_all: true,
+        optional: [PARAMETERS.TITLE, PARAMETERS.MESSAGE, PARAMETERS.ACCEPT_LABEL, PARAMETERS.DISMISS_LABEL, PARAMETERS.CONFIRM_LABEL, PARAMETERS.DISMISS_URL]
+    },
+    {
+        keyword: KEYWORDS.SELECT,
+        requires: [PARAMETERS.TARGET, PARAMETERS.INFORM],
+        requires_all: false,
+        optional: [PARAMETERS.URL, PARAMETERS.SELECTED, PARAMETERS.DEFAULT]
+    },
 ];
 
-const DEFAULT_SYNTAX: Syntax = { keyword: NO_KEYWORD, requires: [], requires_all: false, optional: [PARAMETERS.SHOWFOR, PARAMETERS.HIDEFOR, PARAMETERS.HIDERESET, PARAMETERS.FOLLOW, PARAMETERS.SYNC, PARAMETERS.TARGET, PARAMETERS.URL, PARAMETERS.ACTIVATE] };
+const DEFAULT_SYNTAX: Syntax = { keyword: NO_KEYWORD, requires: [], requires_all: false, optional: Object.values(PARAMETERS) };
 
 
 // Define keyword and parameter sets

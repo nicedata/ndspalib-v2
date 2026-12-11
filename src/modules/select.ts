@@ -1,4 +1,4 @@
-import { ND_EVENTS, WILDCARD } from "../main/constants";
+import { CHANGE, ND_EVENTS, WILDCARD } from "../main/constants";
 import { PARAMETERS } from "../syntax/syntax";
 import { HandlerTracker } from "../trackers/handler_tracker";
 import { Fetcher } from "./fetcher";
@@ -20,7 +20,7 @@ export class Select {
         // Process the nd-default attribute an set the initial select content
         const dflt = element.getAttribute(PARAMETERS.DEFAULT.name);
         this.nd_default = dflt ? `<option>${dflt}</option>` : '';
-        this.nd_default ? (element.innerHTML = this.nd_default) : {};
+        this.nd_default ? (element.innerHTML = this.nd_default + element.innerHTML) : {};
 
         // Process the nd-selected attribute
         this.nd_selected = element.getAttribute(PARAMETERS.SELECTED.name) ?? '';
@@ -53,7 +53,7 @@ export class Select {
         // 1.- For the local 'change' event
         // 2.- For an remote 'change' event
         const handler_tracker = new HandlerTracker();
-        handler_tracker.add_listener(element, "change", this.update_targets); // For the local 'change' event
+        handler_tracker.add_listener(element, CHANGE, this.update_targets); // For the local 'change' event
         handler_tracker.add_listener(element, ND_EVENTS.CHANGE, this.on_nd_inform);
         handler_tracker.add_listener(element, ND_EVENTS.RESET, this.reset);
 
@@ -65,7 +65,7 @@ export class Select {
                 .fetch_data(nd_options_url)
                 .then((data) => {
                     const fragment = Util.create_fragment(data ?? '<option>Error</option>');
-                    Util.insert_fragment(element, fragment);
+                    Util.insert_fragment(element, fragment, true);
                     // Do a first time update
                     this.setup();
                     return;
@@ -138,34 +138,32 @@ export class Select {
 
         this.targets.forEach((target) => {
             const target_html = Util.truncate(target.outerHTML);
-            const reset_on_hide = target.hasAttribute('nd-hide-reset');
+            const reset = target.hasAttribute(PARAMETERS.RESET.name);
+
+            // Booleans
+            const nd_fetch = target.hasAttribute(PARAMETERS.FETCH.name);
+            const nd_sync = target.hasAttribute(PARAMETERS.SYNC.name);
+            const nd_activate = target.hasAttribute(PARAMETERS.ACTIVATE.name);
 
 
             // Values
             const nd_show_for = target.getAttribute(PARAMETERS.SHOWFOR.name);
             const nd_hide_for = target.getAttribute(PARAMETERS.HIDEFOR.name);
+            const nd_sync_url = target.getAttribute(PARAMETERS.SYNC.name);
 
-            // Booleans
-            const nd_follow = target.hasAttribute(PARAMETERS.FOLLOW.name);
-            const nd_sync = target.hasAttribute(PARAMETERS.SYNC.name);
-            const nd_activate = target.hasAttribute(PARAMETERS.ACTIVATE.name);
 
-            // nd-sync, nd-follow and nd-activate cannot appear together !
-            if ([nd_follow, nd_sync, nd_activate].filter(Boolean).length > 1) {
-                logger.error(`'${PARAMETERS.SYNC.name}', '${PARAMETERS.FOLLOW.name}' and '${PARAMETERS.ACTIVATE.name}' are mutually exclusive.  Element : ${target_html}`);
+            // nd-sync, nd-fetch and nd-activate cannot appear together !
+            if ([nd_fetch, nd_sync, nd_activate].filter(Boolean).length > 1) {
+                logger.error(`'${PARAMETERS.SYNC.name}', '${PARAMETERS.FOLLOW}' and '${PARAMETERS.ACTIVATE.name}' are mutually exclusive.  Element : ${target_html}`);
                 return;
             }
-
-            // Composite
-            const nd_url = target.getAttribute(PARAMETERS.URL.name);
-            const has_nd_url = nd_url ? true : false;
 
             const show_targets = nd_show_for ? nd_show_for.split(" ") : [];
             const hide_targets = nd_hide_for ? nd_hide_for.split(" ") : [];
 
 
             if (nd_activate) {
-                target.innerHTML = value ?? "";
+                target.innerHTML = value || "";
                 url ? Link.create_link(target, url) : Link.clear_link(target);
                 // Refresh the fragment
                 Util.refresh(target);
@@ -175,8 +173,8 @@ export class Select {
             // If nd-sync is specified, set the element content from the nd-select source
             if (nd_sync) {
                 target.hidden != (target as HTMLElement).hidden;
-                if (has_nd_url && value) {
-                    const url = `${nd_url}/${value}`;
+                if (nd_sync_url && value) {
+                    const url = `${nd_sync_url}/${value}`;
                     Fetcher.get()
                         .fetch_data(url)
                         .then((data) => {
@@ -190,8 +188,8 @@ export class Select {
                 target.hidden != target.hidden;
             }
 
-            // If nd-follow is specified, set the element content from the selected nd-select option
-            if (nd_follow && value) {
+            // If nd-fetch is specified, set the element content from the selected nd-select option
+            if (nd_fetch && value) {
                 Fetcher.get()
                     .fetch_data(value)
                     .then((data) => {
@@ -205,7 +203,7 @@ export class Select {
             // Show wildcards
             if (show_targets.includes(WILDCARD)) {
                 target.hidden = value ? false : true;
-                reset_on_hide ? target.innerHTML = '' : {};
+                reset ? Util.clear_node(target) : {};
                 show_targets.splice(show_targets.indexOf(WILDCARD), 1);
             }
 

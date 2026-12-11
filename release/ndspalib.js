@@ -1440,8 +1440,12 @@ var nd_core = (() => {
   var TRUNCATE_LENGTH = 100;
   var ND_PREFIX = "nd-";
   var DATA_PREFIX = "data-";
+  var CLICK = "click";
+  var KEYDOWN = "keydown";
+  var CHANGE = "change";
   var PROGNAME = `${_INFOS.PROGNAME} ${_INFOS.VERSION}`;
   var VERSION = _INFOS.VERSION;
+  var NONE = ":none:";
   var ND_EVENTS = {
     // Core events
     POLL_START: "nd:poll:start",
@@ -1800,42 +1804,58 @@ var nd_core = (() => {
     NAV: { name: "nd-nav", tags: [WILDCARD] },
     VERSION: { name: "nd-version", tags: [WILDCARD] },
     POLL: { name: "nd-poll", tags: [WILDCARD] },
-    CONTEXT: { name: "nd-context", tags: ["template"] },
     SELECT: { name: "nd-select", tags: ["select"] },
+    FORM: { name: "nd-form", tags: ["form"] },
+    // 
+    CONTEXT: { name: "nd-context", tags: ["template"] },
+    DIALOG: { name: "nd-dialog", tags: ["template"] },
     // TODO : check if used !
     ENV: { name: "nd-env", tags: [WILDCARD] },
     TEST: { name: "nd-test", tags: [WILDCARD] }
   };
   var NO_KEYWORD = { name: "no-keyword", tags: [WILDCARD] };
   var PARAMETERS = {
+    ID: { name: "id", needsvalue: true },
     // Parameter appearing beside of a keyword
-    INFORM: { name: "nd-inform", standalone: false, needsvalue: true },
-    KEY: { name: "nd-key", standalone: false, needsvalue: true },
-    INTERVAL: { name: "nd-interval", standalone: false, needsvalue: true },
-    ACTION: { name: "nd-action", standalone: false, needsvalue: true },
-    PARAMS: { name: "nd-params", standalone: false, needsvalue: true },
-    DIALOG: { name: "nd-dialog", standalone: false, needsvalue: true },
-    SELECTED: { name: "nd-selected", standalone: false, needsvalue: true },
-    DEFAULT: { name: "nd-default", standalone: false, needsvalue: true },
-    PARAMETER: { name: "nd-params", standalone: false, needsvalue: true },
+    INFORM: { name: "nd-inform", needsvalue: true },
+    KEY: { name: "nd-key", needsvalue: true },
+    INTERVAL: { name: "nd-interval", needsvalue: true },
+    ACTION: { name: "nd-action", needsvalue: true },
+    PARAMS: { name: "nd-params", needsvalue: true },
+    DIALOG: { name: "nd-dialog-id", needsvalue: true },
+    SELECTED: { name: "nd-selected", needsvalue: true },
+    DEFAULT: { name: "nd-default", needsvalue: true },
+    PARAMETER: { name: "nd-params", needsvalue: true },
     // Standalone parameters (no keyword needed)
-    URL: { name: "nd-url", standalone: true, needsvalue: true },
-    TARGET: { name: "nd-target", standalone: true, needsvalue: true },
-    SHOWFOR: { name: "nd-show-for", standalone: true, needsvalue: true },
-    HIDEFOR: { name: "nd-hide-for", standalone: true, needsvalue: true },
-    FOLLOW: { name: "nd-follow", standalone: true, needsvalue: false },
-    SYNC: { name: "nd-sync", standalone: true, needsvalue: false },
-    ACTIVATE: { name: "nd-activate", standalone: true, needsvalue: false },
-    HIDERESET: { name: "nd-hide-reset", standalone: true, needsvalue: false },
+    URL: { name: "nd-url", needsvalue: true },
+    TARGET: { name: "nd-target", needsvalue: true },
+    SHOWFOR: { name: "nd-show-for", needsvalue: true },
+    HIDEFOR: { name: "nd-hide-for", needsvalue: true },
+    FETCH: { name: "nd-fetch", needsvalue: false },
+    SYNC: { name: "nd-sync", needsvalue: false },
+    ACTIVATE: { name: "nd-activate", needsvalue: false },
+    RESET: { name: "nd-reset", needsvalue: false },
+    SETCONTEXT: { name: "nd-set-context", needsvalue: true },
+    // Dialog parameters
+    TYPE: { name: "nd-type", needsvalue: true },
+    TITLE: { name: "nd-title", needsvalue: true },
+    MESSAGE: { name: "nd-message", needsvalue: true },
+    ACCEPT_LABEL: { name: "nd-accept-label", needsvalue: true },
+    CONFIRM_LABEL: { name: "nd-confirm-label", needsvalue: true },
+    DISMISS_LABEL: { name: "nd-dismiss-label", needsvalue: true },
+    DISMISS_URL: { name: "nd-dismiss-url", needsvalue: true },
     // Standalone data- parameters
-    TRACKID: { name: "data-ndtrack", standalone: true, needsvalue: false },
-    NAME: { name: "data-name", standalone: false, needsvalue: true },
-    SHOW: { name: "data-show", standalone: false, needsvalue: true },
-    HIDE: { name: "data-hide", standalone: false, needsvalue: true },
-    DISABLE: { name: "data-disable", standalone: false, needsvalue: true },
-    ENABLE: { name: "data-enable", standalone: false, needsvalue: true },
-    REMOVE: { name: "data-remove", standalone: false, needsvalue: true },
-    RESET: { name: "data-reset", standalone: false, needsvalue: true }
+    TRACKID: { name: "data-ndtrack", needsvalue: false },
+    TIMER: { name: "data-ndtimer", needsvalue: false },
+    NAME: { name: "data-name", needsvalue: true },
+    SHOW: { name: "data-show", needsvalue: true },
+    HIDE: { name: "data-hide", needsvalue: true },
+    DATA_DISABLE: { name: "data-disable", needsvalue: true },
+    DATA_ENABLE: { name: "data-enable", needsvalue: true },
+    DATA_REMOVE: { name: "data-remove", needsvalue: true },
+    DATA_RESET: { name: "data-reset", needsvalue: true },
+    DATA_ACCEPT: { name: "data-accept", needsvalue: true },
+    DISMISS: { name: "data-dismiss", needsvalue: true }
   };
   var SYNTAX = [
     // Keyword syntax
@@ -1843,10 +1863,24 @@ var nd_core = (() => {
     { keyword: KEYWORDS.MAIN, requires: [PARAMETERS.URL], requires_all: true, optional: [PARAMETERS.TARGET] },
     { keyword: KEYWORDS.SOURCE, requires: [PARAMETERS.URL], requires_all: true, optional: [PARAMETERS.TARGET] },
     { keyword: KEYWORDS.NAV, requires: [PARAMETERS.URL, PARAMETERS.TARGET], requires_all: true, optional: [PARAMETERS.DIALOG, PARAMETERS.PARAMETER] },
-    { keyword: KEYWORDS.SELECT, requires: [PARAMETERS.TARGET, PARAMETERS.INFORM], requires_all: false, optional: [PARAMETERS.URL, PARAMETERS.SELECTED, PARAMETERS.DEFAULT] },
-    { keyword: KEYWORDS.CONTEXT, requires: [PARAMETERS.NAME], requires_all: true, optional: [PARAMETERS.SHOW, PARAMETERS.HIDE, PARAMETERS.ENABLE, PARAMETERS.DISABLE, PARAMETERS.REMOVE, PARAMETERS.RESET] }
+    { keyword: KEYWORDS.CONTEXT, requires: [PARAMETERS.NAME], requires_all: true, optional: [PARAMETERS.SHOW, PARAMETERS.HIDE, PARAMETERS.ENABLE, PARAMETERS.DISABLE, PARAMETERS.REMOVE, PARAMETERS.RESET] },
+    { keyword: KEYWORDS.POLL, requires: [PARAMETERS.URL, PARAMETERS.ACTION], requires_all: false, optional: [PARAMETERS.INTERVAL] },
+    { keyword: KEYWORDS.FORM, requires: [PARAMETERS.TARGET], requires_all: true, optional: [PARAMETERS.DIALOG] },
+    {
+      // Checked 11.12.2025
+      keyword: KEYWORDS.DIALOG,
+      requires: [PARAMETERS.ID, PARAMETERS.TYPE],
+      requires_all: true,
+      optional: [PARAMETERS.TITLE, PARAMETERS.MESSAGE, PARAMETERS.ACCEPT_LABEL, PARAMETERS.DISMISS_LABEL, PARAMETERS.CONFIRM_LABEL, PARAMETERS.DISMISS_URL]
+    },
+    {
+      keyword: KEYWORDS.SELECT,
+      requires: [PARAMETERS.TARGET, PARAMETERS.INFORM],
+      requires_all: false,
+      optional: [PARAMETERS.URL, PARAMETERS.SELECTED, PARAMETERS.DEFAULT]
+    }
   ];
-  var DEFAULT_SYNTAX = { keyword: NO_KEYWORD, requires: [], requires_all: false, optional: [PARAMETERS.SHOWFOR, PARAMETERS.HIDEFOR, PARAMETERS.HIDERESET, PARAMETERS.FOLLOW, PARAMETERS.SYNC, PARAMETERS.TARGET, PARAMETERS.URL, PARAMETERS.ACTIVATE] };
+  var DEFAULT_SYNTAX = { keyword: NO_KEYWORD, requires: [], requires_all: false, optional: Object.values(PARAMETERS) };
   var KEYWORD_SET = new Set(Object.values(KEYWORDS).flatMap((k) => k.name));
   var PARAMETER_SET = new Set(Object.values(PARAMETERS).flatMap((p) => p.name));
   var VOCABULARY_SET = KEYWORD_SET.union(PARAMETER_SET);
@@ -1927,10 +1961,10 @@ var nd_core = (() => {
       const element_html = Util.truncate(element.outerHTML);
       const parameters = this.find_nd_parameters(element);
       this.check_keywords(element);
-      const syntax = this.find_syntax(element) || DEFAULT_SYNTAX;
-      const used_syntax = syntax.keyword.name.toUpperCase();
+      const syntax3 = this.find_syntax(element) || DEFAULT_SYNTAX;
+      const used_syntax = syntax3.keyword.name.toUpperCase();
       parameters.forEach((param) => {
-        if (param === syntax.keyword.name)
+        if (param === syntax3.keyword.name)
           return;
         const parameter_is_valid = VOCABULARY_SET.has(param);
         if (!parameter_is_valid) {
@@ -1943,16 +1977,16 @@ var nd_core = (() => {
           this.fragment_check_result.add_error(`${used_syntax} | Parameter ${parameter.name} has no value on element ${element_html}`);
         }
       });
-      if (syntax.requires.length === 0)
+      if (syntax3.requires.length === 0)
         return;
-      const required_parameters = new Set(syntax.requires);
+      const required_parameters = new Set(syntax3.requires);
       const present_parameters = /* @__PURE__ */ new Set();
-      syntax.requires.forEach((param) => {
+      syntax3.requires.forEach((param) => {
         element.hasAttribute(param.name) ? present_parameters.add(param) : {};
       });
-      const required_parameter_names = syntax.requires.flatMap((e) => e.name).join(", ");
+      const required_parameter_names = syntax3.requires.flatMap((e) => e.name).join(", ");
       const all_present = required_parameters.size === required_parameters.intersection(present_parameters).size;
-      if (syntax.requires_all) {
+      if (syntax3.requires_all) {
         if (!all_present)
           this.fragment_check_result.add_error(`${used_syntax} | One of the ${required_parameter_names} parameter(s) is missing on element ${element_html}`);
       } else {
@@ -2107,7 +2141,10 @@ var nd_core = (() => {
     static get_targets = (selector, ifempty = null) => {
       if (typeof selector !== "string")
         return ifempty ? [ifempty] : [];
-      selector = selector.trim().replace(/\s+/g, " ").split(" ").join(",");
+      const temp_selector = selector.trim().replace(/\s+/g, " ").split(" ");
+      const i = temp_selector.indexOf("::none::");
+      i > -1 ? temp_selector.splice(i, 1) : {};
+      selector = temp_selector.join(",");
       return selector ? Array.from(document.querySelectorAll(selector)) : ifempty ? [ifempty] : [];
     };
     /**
@@ -2411,7 +2448,7 @@ ${headers_dump.join("\n")}`);
     }
     redirect_to = (url) => {
       if (!Util.is_internal_url(url)) {
-        this.logger.error(`Cannot navigate to '${url}'. Only relative URLs are allowed !`);
+        this.logger.error(`Cannot navigate to '${url}'. Only site internal URLs are allowed !`);
         return;
       }
       if (Util.is_root_url(url)) {
@@ -2535,6 +2572,93 @@ ${headers_dump.join("\n")}`);
     }
   };
 
+  // src/trackers/handler_tracker.ts
+  var TrackedItem = class {
+    weakref;
+    trackid;
+    event;
+    origin;
+    tag_name;
+    handler;
+    use_capture;
+    constructor(weakref, trackid, event, handler, origin, tag_name, use_capture) {
+      this.weakref = weakref;
+      this.trackid = trackid;
+      this.event = event;
+      this.origin = origin;
+      this.tag_name = tag_name.toLowerCase();
+      this.handler = handler;
+      this.use_capture = use_capture;
+    }
+  };
+  var trapped_handler = (handler) => {
+    return (event) => {
+      const target = event.target;
+      handler(event);
+      const context = target.getAttribute("nd-set-context");
+      context ? ContextProcessor.getInstance().set_context(context) : {};
+    };
+  };
+  var HandlerTracker = class extends AbstractProcessor {
+    tracked_handlers = [];
+    // A list of TrackedItems
+    constructor() {
+      super();
+    }
+    process = (fragment) => {
+    };
+    /**
+     * Postprocess method to be called after each DOM update to remove event listeners from elements that are no longer in the DOM.
+     * It checks each tracked handler and if the element is no longer in the DOM, it removes the event listener and removes the handler from the tracked list.
+     * It also logs the number of handlers removed and kept after the postprocessing.
+     */
+    postprocess = () => {
+      const tracker_count = this.tracked_handlers.length;
+      this.logger.info(`Postprocessing : ${tracker_count} handler(s) to check.`);
+      if (this.tracked_handlers.length === 0)
+        return;
+      let deleted_count = 0;
+      this.tracked_handlers.slice().forEach((item) => {
+        const uuid = item.trackid;
+        const selector = `[data-ndtrack="${uuid}"]`;
+        if (document.querySelector(selector))
+          return;
+        const element = item.weakref.deref();
+        if (element) {
+          element.removeEventListener(item.event, item.handler, item.use_capture);
+          this.logger.info(`Removed '${item.event}' handler on '${element.tagName.toLowerCase()}' (${uuid}).`);
+        } else {
+          this.logger.info(`Element '${uuid}' already went to garbage (GC).`);
+        }
+        const index = this.tracked_handlers.findIndex(({ trackid }) => trackid === uuid);
+        this.tracked_handlers.splice(index, 1);
+        deleted_count++;
+      });
+      this.logger.info(`Postprocessing : ${deleted_count} handler(s) removed.`);
+      this.logger.info(`Handler(s) remaining : ${this.tracked_handlers.length}.`);
+    };
+    /**
+     * Adds an event listener to an element and tracks it. It uses the _register_listener method to register the event listener and track it.
+     * If the element doesn't have a 'data-ndtrack' attribute, it will be generated automatically.
+     *
+     * @param {*} element
+     * @param {*} event
+     * @param {*} handler
+     * @param {*} use_capture
+     */
+    add_listener = (element, event, handler, origin = "", use_capture = false) => {
+      const trackid = element.dataset.ndtrack ? element.dataset.ndtrack : Util.randomUUID();
+      element.dataset.ndtrack = trackid;
+      const weakref = new WeakRef(element);
+      const new_handler = trapped_handler(handler);
+      weakref.deref()?.addEventListener(event, new_handler, use_capture);
+      const tracked_item = new TrackedItem(weakref, trackid, event, new_handler, origin, element.tagName, use_capture);
+      this.tracked_handlers.push(tracked_item);
+      this.logger.info(`Tracking '${event}' handler on element '${element.tagName.toLowerCase()}' (${trackid}).`);
+      this.logger.info(`Total handler(s): ${this.tracked_handlers.length}.`);
+    };
+  };
+
   // src/processors/context_processor.ts
   var logger3 = new Logger("Context");
   var Context = class {
@@ -2619,20 +2743,45 @@ ${headers_dump.join("\n")}`);
     get_context = () => {
       return this.active_context;
     };
-    set_context = (name) => {
-      this.active_context = name;
+    set_context = (context) => {
+      this.active_context = context;
       this.apply_context();
     };
+    // private trapped_handler = (handler: EventListener): EventListener => {
+    //     return (event: Event): void => {
+    //         const target = event.target as HTMLElement;
+    //         handler(event);
+    //         const context = target.getAttribute('nd-set-context');
+    //         context ? ContextProcessor.getInstance().set_context(context) : {};
+    //     };
+    // };
+    click_handler = (event) => {
+      console.log("CT>", event.target);
+      const context = event.target.getAttribute(PARAMETERS.SETCONTEXT.name) || "";
+      if (this.contexts.flatMap((c) => c.name).includes(context)) {
+        this.active_context = context;
+        this.apply_context();
+        return;
+      }
+      this.logger.error(`Context '${context}' is not defined. Is a context template missing ?`);
+    };
     process = (fragment) => {
-      const elements = fragment.querySelectorAll(`[${KEYWORDS.CONTEXT.name}]`);
-      elements.forEach((element) => {
+      fragment.querySelectorAll(`[${KEYWORDS.CONTEXT.name}]`).forEach((element) => {
         const source = element.outerHTML;
         this.logger.info(`Processing '${KEYWORDS.CONTEXT.name}' on element`, Util.truncate(source));
         this.contexts.find((ctx) => ctx.source === source) ? {} : this.contexts.push(new Context(element));
       });
+      fragment.querySelectorAll(`[${PARAMETERS.SETCONTEXT.name}]`).forEach((element) => {
+        const source = element.outerHTML;
+        this.logger.info(`Processing '${PARAMETERS.SETCONTEXT.name}' on element`, Util.truncate(source));
+        HandlerTracker.getInstance().add_listener(element, "click", () => {
+        }, "set-context", false);
+      });
     };
     postprocess = () => {
       this.logger.info(`Postprocessing ${this.contexts.length} context(s).`);
+      document.body.querySelectorAll(`[${PARAMETERS.SETCONTEXT.name}]`).forEach((e) => {
+      });
       this.apply_context();
     };
   };
@@ -2717,8 +2866,8 @@ ${headers_dump.join("\n")}`);
       Object.preventExtensions(this);
     }
     set_main_container = () => {
-      const nd_main = document.querySelector("[nd-main]");
-      nd_main ? this.main_container = nd_main : this.logger.warn(`No 'nd-main' element found in the document !`);
+      const nd_main = document.querySelector(`[${KEYWORDS.MAIN.name}]`);
+      nd_main ? this.main_container = nd_main : this.logger.warn(`No '${KEYWORDS.MAIN.name}' element found in the document !`);
     };
     alert = (severity, message) => {
       new Alert(severity, message).render();
@@ -2742,80 +2891,6 @@ ${headers_dump.join("\n")}`);
       return new Promise((resolve) => {
         resolve(new _Core());
       });
-    };
-  };
-
-  // src/trackers/handler_tracker.ts
-  var TrackedItem = class {
-    weakref;
-    trackid;
-    event;
-    handler;
-    use_capture;
-    constructor(weakref, trackid, event, handler, use_capture) {
-      this.weakref = weakref;
-      this.trackid = trackid;
-      this.event = event;
-      this.handler = handler;
-      this.use_capture = use_capture;
-    }
-  };
-  var HandlerTracker = class extends AbstractProcessor {
-    tracked_handlers = [];
-    // A list of TrackedItems
-    constructor() {
-      super();
-    }
-    process = (fragment) => {
-    };
-    /**
-     * Postprocess method to be called after each DOM update to remove event listeners from elements that are no longer in the DOM.
-     * It checks each tracked handler and if the element is no longer in the DOM, it removes the event listener and removes the handler from the tracked list.
-     * It also logs the number of handlers removed and kept after the postprocessing.
-     */
-    postprocess = () => {
-      const tracker_count = this.tracked_handlers.length;
-      this.logger.info(`Postprocessing : ${tracker_count} handler(s) to check.`);
-      if (this.tracked_handlers.length === 0)
-        return;
-      let deleted_count = 0;
-      this.tracked_handlers.slice().forEach((item) => {
-        const uuid = item.trackid;
-        const selector = `[data-ndtrack="${uuid}"]`;
-        if (document.querySelector(selector))
-          return;
-        const element = item.weakref.deref();
-        if (element) {
-          element.removeEventListener(item.event, item.handler, item.use_capture);
-          this.logger.info(`Removed '${item.event}' handler on '${element.tagName.toLowerCase()}' (${uuid}).`);
-        } else {
-          this.logger.info(`Element '${uuid}' already went to garbage (GC).`);
-        }
-        const index = this.tracked_handlers.findIndex(({ trackid }) => trackid === uuid);
-        this.tracked_handlers.splice(index, 1);
-        deleted_count++;
-      });
-      this.logger.info(`Postprocessing : ${deleted_count} handler(s) removed.`);
-      this.logger.info(`Handler(s) remaining : ${this.tracked_handlers.length}.`);
-    };
-    /**
-     * Adds an event listener to an element and tracks it. It uses the _register_listener method to register the event listener and track it.
-     * If the element doesn't have a 'data-ndtrack' attribute, it will be generated automatically.
-     *
-     * @param {*} element
-     * @param {*} event
-     * @param {*} handler
-     * @param {*} use_capture
-     */
-    add_listener = (element, event, handler, use_capture = false) => {
-      const trackid = element.dataset.ndtrack ?? Util.randomUUID();
-      element.dataset.ndtrack = trackid;
-      const weakref = new WeakRef(element);
-      weakref.deref()?.addEventListener(event, handler, use_capture);
-      const tracked_item = new TrackedItem(weakref, trackid, event, handler, use_capture);
-      this.tracked_handlers.push(tracked_item);
-      this.logger.info(`Tracking '${event}' handler on element '${element.tagName.toLowerCase()}' (${trackid}).`);
-      this.logger.info(`Total handler(s): ${this.tracked_handlers.length}.`);
     };
   };
 
@@ -3157,8 +3232,8 @@ ${headers_dump.join("\n")}`);
   // src/modules/parameter.ts
   var logger4 = new Logger("Parameters");
   var Parameter2 = class {
+    data = {};
     constructor(element) {
-      this.element = element;
       const data = (element.getAttribute(PARAMETERS.PARAMS.name) || "").trim();
       this.data = data ? Util.to_json(data) : {};
       for (const key in this.data) {
@@ -3166,11 +3241,10 @@ ${headers_dump.join("\n")}`);
       }
       ;
     }
-    data = {};
     get = (key, deflt = null) => {
       return this.data[key] || deflt;
     };
-    set = (key, value, replace = false) => {
+    set_if_not_set = (key, value, replace = false) => {
       this.data[key] = key in this.data && !replace ? this.data[key] : value;
       return this.data[key];
     };
@@ -3186,20 +3260,37 @@ ${headers_dump.join("\n")}`);
 
   // src/components/dialogs/abstract_dialog.ts
   var logger5 = new Logger("Dialog");
+  var syntax = SYNTAX.find((s) => s.keyword === KEYWORDS.DIALOG);
+  var DIALOG_DEFAULTS = {
+    title: "?Title",
+    message: "?Message",
+    accept_label: "?Ok",
+    dismiss_label: "?Cancel",
+    confirm_label: "?Confirm",
+    dismiss_url: ":none:"
+  };
+  var DATA_ACCEPT_SELECTOR = "[data-accept]";
+  var DATA_DISMISS_SELECTOR = "[data-dismiss]";
+  var DATA_CONFIRM_SELECTOR = "[data-confirm]";
   var AbstractDialog = class {
     constructor(element, dialog_template) {
       this.dialog_template = dialog_template;
-      const template_id = (element.getAttribute(PARAMETERS.DIALOG.name) || "").trim();
+      const template_id = (element.getAttribute(PARAMETERS.DIALOG.name) ?? "").trim();
       this.template = document.getElementById(template_id);
       this.params = new Parameter2(element);
       if (this.template) {
-        for (var p in this.template.dataset) {
-          this.params.set(p, this.template.dataset[p]);
-        }
+        syntax?.optional.forEach((optional) => {
+          const mapped_name = optional.name.replace(ND_PREFIX, "").replaceAll("-", "_");
+          const value = this.template.getAttribute(optional.name) ?? DIALOG_DEFAULTS[mapped_name];
+          this.params.set_if_not_set(mapped_name, value);
+        });
       } else {
         logger5.error(`Template '${template_id}' not found, using default values.`);
       }
-      this.dismiss_url = this.params.get("dismiss_url", void 0);
+      for (let key in DIALOG_DEFAULTS) {
+        this.params.set_if_not_set(key, DIALOG_DEFAULTS[key]);
+      }
+      this.dismiss_url = this.params.get("dismiss_url", DIALOG_DEFAULTS.dismiss_url);
     }
     uuid = Util.randomUUID();
     template;
@@ -3207,6 +3298,9 @@ ${headers_dump.join("\n")}`);
     dialog_instance;
     return_value = "" /* NONE */;
     dismiss_url;
+    is_esc_key = (evt) => {
+      return evt.key === "Escape" || evt.key === "Esc";
+    };
     render = () => {
       let html = this.dialog_template;
       html = html.replace("$id", this.uuid);
@@ -3225,14 +3319,14 @@ ${headers_dump.join("\n")}`);
         while (this.return_value === "" /* NONE */) {
           await new Promise((res) => setTimeout(res, 100));
         }
-        logger5.info(`Resolving promise (${this.uuid}) . Result: '${this.return_value}'.`);
+        logger5.info(`Resolving promise (${this.uuid}). Result: '${this.return_value}'.`);
         resolve(this.return_value);
       });
     };
   };
 
   // src/components/dialogs/confirm_dialog.ts
-  var HTML_TEMPLATE3 = `
+  var HTML_TEMPLATE3 = Util.compress(`
 <dialog id="$id" class="nd-modal" role="document">
     <div class="nd-modal-content">
         <h5 class="nd-header">$title</h5>
@@ -3242,49 +3336,48 @@ ${headers_dump.join("\n")}`);
             <button data-dismiss class="btn btn-primary" style="width: 7rem">$dismiss_label</button>
         </div>
     </div>
-</dialog>`;
-  var DEFAULTS = {
-    title: "Confirm dialog title (unset)",
-    message: "Confirm message (unset)",
-    accept_label: "?Confirm",
-    dismiss_label: "?Dismiss",
-    dismiss_url: ""
-  };
+</dialog>`);
   var DlgConfirm = class extends AbstractDialog {
     constructor(element) {
       super(element, HTML_TEMPLATE3);
       this.element = element;
-      for (let key in DEFAULTS) {
-        this.params.set(key, DEFAULTS[key]);
-      }
     }
     accept_btn;
     dismiss_btn;
     accept_handler = (e) => {
       this.return_value = "ACCEPT" /* ACCEPT */;
-      this.dismiss_url = void 0;
+      this.dismiss_url = NONE;
       this.close();
     };
     dismiss_handler = (e) => {
       this.return_value = "DISMISS" /* DISMISS */;
       this.close();
     };
+    escape_handler = (evt) => {
+      if (!this.is_esc_key(evt))
+        return;
+      this.return_value = "ESCAPED" /* ESCAPED */;
+      this.dismiss_url = NONE;
+      this.close();
+    };
     attach_event_handlers = () => {
-      this.accept_btn = this.dialog_instance?.querySelector("[data-accept]");
-      this.dismiss_btn = this.dialog_instance?.querySelector("[data-dismiss]");
-      this.accept_btn?.addEventListener("click", this.accept_handler);
-      this.dismiss_btn?.addEventListener("click", this.dismiss_handler);
+      this.accept_btn = this.dialog_instance?.querySelector(DATA_ACCEPT_SELECTOR);
+      this.dismiss_btn = this.dialog_instance?.querySelector(DATA_DISMISS_SELECTOR);
+      this.accept_btn?.addEventListener(CLICK, this.accept_handler);
+      this.dismiss_btn?.addEventListener(CLICK, this.dismiss_handler);
+      document.addEventListener(KEYDOWN, this.escape_handler);
     };
     close = () => {
-      this.accept_btn?.removeEventListener("click", this.accept_handler);
-      this.dismiss_btn?.removeEventListener("click", this.dismiss_handler);
+      this.accept_btn?.removeEventListener(CLICK, this.accept_handler);
+      this.dismiss_btn?.removeEventListener(CLICK, this.dismiss_handler);
+      document.removeEventListener(KEYDOWN, this.escape_handler);
       this.dialog_instance?.remove();
-      this.dismiss_url ? Fetcher.get().redirect_to(this.dismiss_url) : {};
+      this.dismiss_url && this.dismiss_url !== NONE ? Fetcher.get().redirect_to(this.dismiss_url) : {};
     };
   };
 
   // src/components/dialogs/info_dialog.ts
-  var HTML_TEMPLATE4 = `
+  var HTML_TEMPLATE4 = Util.compress(`
 <dialog id="$id" class="nd-modal" role="document">
     <div class="nd-modal-content">
         <h5 class="nd-header">$title</h5>
@@ -3293,44 +3386,51 @@ ${headers_dump.join("\n")}`);
             <button data-accept class="btn btn-danger me-2" style="width: 7rem">$accept_label</button>
         </div>
     </div>
-</dialog>`;
-  var DEFAULTS2 = {
-    title: "Info dialog title (unset)",
-    message: "Info message (unset)",
-    accept_label: "?Confirm"
-  };
+</dialog>`);
+  var syntax2 = SYNTAX.find((s) => s.keyword === KEYWORDS.DIALOG);
   var DlgInfo = class extends AbstractDialog {
+    accept_btn;
     constructor(element) {
       super(element, HTML_TEMPLATE4);
-      this.element = element;
-      for (let key in DEFAULTS2) {
-        this.params.set(key, DEFAULTS2[key]);
-      }
     }
-    accept_btn;
     accept_handler = () => {
       this.return_value = "ACCEPT" /* ACCEPT */;
       this.close();
     };
+    escape_handler = (evt) => {
+      if (!this.is_esc_key(evt))
+        return;
+      this.return_value = "ESCAPED" /* ESCAPED */;
+      this.close();
+    };
     close = () => {
-      this.accept_btn?.removeEventListener("click", this.accept_handler);
+      this.accept_btn?.removeEventListener(CLICK, this.accept_handler);
+      document.removeEventListener(KEYDOWN, this.escape_handler);
       this.dialog_instance?.remove();
     };
     attach_event_handlers = () => {
-      this.accept_btn = this.dialog_instance?.querySelector("[data-accept]");
-      this.accept_btn?.addEventListener("click", this.accept_handler);
+      this.accept_btn = this.dialog_instance?.querySelector(DATA_ACCEPT_SELECTOR);
+      this.accept_btn?.addEventListener(CLICK, this.accept_handler);
+      document.addEventListener(KEYDOWN, this.escape_handler);
     };
   };
 
   // src/components/dialogs/secure_confirm_dialog.ts
-  var HTML_TEMPLATE5 = `
+  var HTML_TEMPLATE5 = Util.compress(`
 <dialog id="$id" class="nd-modal" role="document">
     <div class="nd-modal-content">
         <h5 class="nd-header">$title</h5>
         <div class="mb-1">$message</div>
         <div class="nd-footer">
             <div class="col-6">
-                <input data-confirm type="checkbox"><label><i class="bi bi-arrow-left ms-2 me-1"></i>$confirm_label</label>
+                <input data-confirm type="checkbox">
+                    <label>
+                        <!-- Left arrow -->
+                        <svg style="margin-bottom: 4px" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
+                        </svg>
+                        $confirm_label
+                    </label>
             </div>
             <div class="col-6 text-end">
                 <button data-accept class="btn btn-danger me-2" style="width: 7rem" disabled>$accept_label</button>
@@ -3338,33 +3438,27 @@ ${headers_dump.join("\n")}`);
             <div>
         </div>
     </div>
-</dialog>`;
-  var DEFAULTS3 = {
-    title: "Confirm dialog title (unset)",
-    message: "Confirm message (unset)",
-    confirm_label: "Please confirm !",
-    accept_label: "?Confirm",
-    dismiss_label: "?Dismiss",
-    dismiss_url: ""
-  };
+</dialog>`);
   var DlgSecureConfirm = class extends AbstractDialog {
     constructor(element) {
       super(element, HTML_TEMPLATE5);
       this.element = element;
-      for (let key in DEFAULTS3) {
-        this.params.set(key, DEFAULTS3[key]);
-      }
     }
     accept_btn;
     dismiss_btn;
     confirm_cb;
     accept_handler = () => {
       this.return_value = "ACCEPT" /* ACCEPT */;
-      this.dismiss_url = void 0;
+      this.dismiss_url = NONE;
       this.close();
     };
     dismiss_handler = () => {
       this.return_value = "DISMISS" /* DISMISS */;
+      this.close();
+    };
+    escape_handler = (evt) => {
+      this.return_value = "ESCAPED" /* ESCAPED */;
+      this.dismiss_url = NONE;
       this.close();
     };
     // Confirmation checkbox event handler
@@ -3376,19 +3470,21 @@ ${headers_dump.join("\n")}`);
       }
     };
     attach_event_handlers = () => {
-      this.accept_btn = this.dialog_instance?.querySelector("[data-accept]");
-      this.dismiss_btn = this.dialog_instance?.querySelector("[data-dismiss]");
-      this.confirm_cb = this.dialog_instance?.querySelector("[data-confirm]");
-      this.accept_btn?.addEventListener("click", this.accept_handler);
-      this.dismiss_btn?.addEventListener("click", this.dismiss_handler);
-      this.confirm_cb.addEventListener("click", this.confirm_cb_handler);
+      this.accept_btn = this.dialog_instance?.querySelector(DATA_ACCEPT_SELECTOR);
+      this.dismiss_btn = this.dialog_instance?.querySelector(DATA_DISMISS_SELECTOR);
+      this.confirm_cb = this.dialog_instance?.querySelector(DATA_CONFIRM_SELECTOR);
+      this.accept_btn?.addEventListener(CLICK, this.accept_handler);
+      this.dismiss_btn?.addEventListener(CLICK, this.dismiss_handler);
+      this.confirm_cb.addEventListener(CLICK, this.confirm_cb_handler);
+      document.addEventListener(KEYDOWN, this.escape_handler);
     };
     close = () => {
-      this.accept_btn?.removeEventListener("click", this.accept_handler);
-      this.dismiss_btn?.removeEventListener("click", this.dismiss_handler);
-      this.dismiss_btn?.removeEventListener("click", this.confirm_cb_handler);
+      this.accept_btn?.removeEventListener(CLICK, this.accept_handler);
+      this.dismiss_btn?.removeEventListener(CLICK, this.dismiss_handler);
+      this.dismiss_btn?.removeEventListener(CLICK, this.confirm_cb_handler);
+      document.removeEventListener(KEYDOWN, this.escape_handler);
       this.dialog_instance?.remove();
-      this.dismiss_url ? Fetcher.get().redirect_to(this.dismiss_url) : {};
+      this.dismiss_url && this.dismiss_url !== NONE ? Fetcher.get().redirect_to(this.dismiss_url) : {};
     };
   };
 
@@ -3409,7 +3505,7 @@ ${headers_dump.join("\n")}`);
         logger6.error(`No template with id='${template_id}' found on page.`);
         return null;
       }
-      const dialog_type = template.dataset["type"];
+      const dialog_type = template.getAttribute(PARAMETERS.TYPE.name);
       if (!dialog_type) {
         logger6.error(`Template '${template_id}' has no 'data-type' attribute.`);
         return null;
@@ -3448,7 +3544,7 @@ ${headers_dump.join("\n")}`);
       this.targets = Util.get_targets(target);
       element instanceof HTMLAnchorElement ? element.setAttribute("href", url) : {};
       this.element.style.cursor = "pointer";
-      handler_tracker.add_listener(element, "click", this.click_handler);
+      handler_tracker.add_listener(element, "click", this.click_handler, "nav");
     }
     url = "";
     targets = [];
@@ -3457,6 +3553,8 @@ ${headers_dump.join("\n")}`);
       const dialog = DialogFactory.create(this.element);
       const do_proceed = dialog ? await dialog.execute() === "ACCEPT" /* ACCEPT */ : true;
       if (!do_proceed)
+        return;
+      if (!this.targets.length)
         return;
       const payload = {};
       Fetcher.get().fetch_data(this.url, payload).then((data) => {
@@ -3504,7 +3602,7 @@ ${headers_dump.join("\n")}`);
       const elements = fragment.querySelectorAll(`[${KEYWORDS.TEST.name}]`);
       elements.forEach((element) => {
         this.logger.info(`Processing '${KEYWORDS.TEST.name}' on element`, element);
-        if (check_fragment(element) == "SUCCESS" /* SUCCESS */) {
+        if (check_fragment(element) === "SUCCESS" /* SUCCESS */) {
           new Parameter2(element);
         }
       });
@@ -3515,10 +3613,11 @@ ${headers_dump.join("\n")}`);
 
   // src/modules/link.ts
   var import_json55 = __toESM(require_dist());
+  var LOGGER3 = new Logger("Link", true);
   var Link = class _Link {
     constructor(element) {
       this.element = element;
-      this.logger = _Link.LOGGER;
+      this.logger = LOGGER3;
       this.url = "";
       this.dialog = null;
       this.action = null;
@@ -3532,7 +3631,7 @@ ${headers_dump.join("\n")}`);
       const has_reset = element.hasAttribute("nd-reset");
       const has_dialog = element.hasAttribute("nd-dialog");
       const has_confim = element.hasAttribute("nd-confirm");
-      const handler_tracker2 = HandlerTracker.getInstance();
+      const handler_tracker3 = HandlerTracker.getInstance();
       const errors = [];
       if (has_href && has_nd_url) {
         errors.push(`Use 'href' or 'nd-url', not both !`, element);
@@ -3570,11 +3669,10 @@ ${headers_dump.join("\n")}`);
         this.dialog_template_id = template_id;
       }
       this.targets = element.getAttribute(PARAMETERS.TARGET.name) || "";
-      this.resets = element.getAttribute("nd-reset") || "";
-      handler_tracker2.add_listener(element, "click", this.click_handler);
+      this.resets = element.getAttribute(PARAMETERS.RESET.name) || "";
+      handler_tracker3.add_listener(element, "click", this.click_handler, "link", false);
       this.logger.info(`New Link created (${element.getAttribute(PARAMETERS.TRACKID.name)}).`);
     }
-    static LOGGER = new Logger("Link", true);
     logger;
     dialog;
     url;
@@ -3583,10 +3681,10 @@ ${headers_dump.join("\n")}`);
     resets;
     dialog_template_id;
     confirm_template_id;
-    click_handler = async (event) => {
-      event.preventDefault();
+    click_handler = (event) => {
+      event.stopImmediatePropagation();
       let do_proceed = true;
-      let nd_params = this.element.getAttribute("nd-params");
+      let nd_params = this.element.getAttribute(PARAMETERS.PARAMS.name);
       let payload = {};
       if (nd_params) {
         nd_params = nd_params.replace(/(['"])?([a-z0-9A-Z_]+)(['"])?:/g, '"$2": ');
@@ -3621,7 +3719,7 @@ ${headers_dump.join("\n")}`);
     static create_link = (element, url) => {
       element.setAttribute(KEYWORDS.NAV.name, "");
       element.setAttribute(PARAMETERS.URL.name, url);
-      return new _Link(element);
+      const link = new _Link(element);
     };
     static clear_link = (element) => {
       element.removeAttribute(KEYWORDS.NAV.name);
@@ -3638,7 +3736,7 @@ ${headers_dump.join("\n")}`);
       this.element = element;
       const dflt = element.getAttribute(PARAMETERS.DEFAULT.name);
       this.nd_default = dflt ? `<option>${dflt}</option>` : "";
-      this.nd_default ? element.innerHTML = this.nd_default : {};
+      this.nd_default ? element.innerHTML = this.nd_default + element.innerHTML : {};
       this.nd_selected = element.getAttribute(PARAMETERS.SELECTED.name) ?? "";
       let selector = element.getAttribute(PARAMETERS.TARGET.name) ?? "";
       let targets = Util.get_targets(selector);
@@ -3657,16 +3755,16 @@ ${headers_dump.join("\n")}`);
           this.inform.push(target);
         }
       });
-      const handler_tracker2 = new HandlerTracker();
-      handler_tracker2.add_listener(element, "change", this.update_targets);
-      handler_tracker2.add_listener(element, ND_EVENTS.CHANGE, this.on_nd_inform);
-      handler_tracker2.add_listener(element, ND_EVENTS.RESET, this.reset);
+      const handler_tracker3 = new HandlerTracker();
+      handler_tracker3.add_listener(element, CHANGE, this.update_targets);
+      handler_tracker3.add_listener(element, ND_EVENTS.CHANGE, this.on_nd_inform);
+      handler_tracker3.add_listener(element, ND_EVENTS.RESET, this.reset);
       const nd_options_url = element.getAttribute("nd-url");
       if (nd_options_url) {
         logger9.info(`Getting select option from url '${nd_options_url}'.`);
         Fetcher.get().fetch_data(nd_options_url).then((data) => {
           const fragment = Util.create_fragment(data ?? "<option>Error</option>");
-          Util.insert_fragment(element, fragment);
+          Util.insert_fragment(element, fragment, true);
           this.setup();
           return;
         });
@@ -3725,29 +3823,28 @@ ${headers_dump.join("\n")}`);
       const url = option.getAttribute(PARAMETERS.URL.name);
       this.targets.forEach((target) => {
         const target_html = Util.truncate(target.outerHTML);
-        const reset_on_hide = target.hasAttribute("nd-hide-reset");
-        const nd_show_for = target.getAttribute(PARAMETERS.SHOWFOR.name);
-        const nd_hide_for = target.getAttribute(PARAMETERS.HIDEFOR.name);
-        const nd_follow = target.hasAttribute(PARAMETERS.FOLLOW.name);
+        const reset = target.hasAttribute(PARAMETERS.RESET.name);
+        const nd_fetch = target.hasAttribute(PARAMETERS.FETCH.name);
         const nd_sync = target.hasAttribute(PARAMETERS.SYNC.name);
         const nd_activate = target.hasAttribute(PARAMETERS.ACTIVATE.name);
-        if ([nd_follow, nd_sync, nd_activate].filter(Boolean).length > 1) {
-          logger9.error(`'${PARAMETERS.SYNC.name}', '${PARAMETERS.FOLLOW.name}' and '${PARAMETERS.ACTIVATE.name}' are mutually exclusive.  Element : ${target_html}`);
+        const nd_show_for = target.getAttribute(PARAMETERS.SHOWFOR.name);
+        const nd_hide_for = target.getAttribute(PARAMETERS.HIDEFOR.name);
+        const nd_sync_url = target.getAttribute(PARAMETERS.SYNC.name);
+        if ([nd_fetch, nd_sync, nd_activate].filter(Boolean).length > 1) {
+          logger9.error(`'${PARAMETERS.SYNC.name}', '${PARAMETERS.FOLLOW}' and '${PARAMETERS.ACTIVATE.name}' are mutually exclusive.  Element : ${target_html}`);
           return;
         }
-        const nd_url = target.getAttribute(PARAMETERS.URL.name);
-        const has_nd_url = nd_url ? true : false;
         const show_targets = nd_show_for ? nd_show_for.split(" ") : [];
         const hide_targets = nd_hide_for ? nd_hide_for.split(" ") : [];
         if (nd_activate) {
-          target.innerHTML = value ?? "";
+          target.innerHTML = value || "";
           url ? Link.create_link(target, url) : Link.clear_link(target);
           Util.refresh(target);
         }
         if (nd_sync) {
           target.hidden != target.hidden;
-          if (has_nd_url && value) {
-            const url2 = `${nd_url}/${value}`;
+          if (nd_sync_url && value) {
+            const url2 = `${nd_sync_url}/${value}`;
             Fetcher.get().fetch_data(url2).then((data) => {
               console.log("DATA", data);
               const fragment = Util.create_fragment(data ?? "");
@@ -3758,7 +3855,7 @@ ${headers_dump.join("\n")}`);
           }
           target.hidden != target.hidden;
         }
-        if (nd_follow && value) {
+        if (nd_fetch && value) {
           Fetcher.get().fetch_data(value).then((data) => {
             console.log("DATA", data);
             const fragment = Util.create_fragment(data ?? "");
@@ -3767,7 +3864,7 @@ ${headers_dump.join("\n")}`);
         }
         if (show_targets.includes(WILDCARD)) {
           target.hidden = value ? false : true;
-          reset_on_hide ? target.innerHTML = "" : {};
+          reset ? Util.clear_node(target) : {};
           show_targets.splice(show_targets.indexOf(WILDCARD), 1);
         }
         if (hide_targets.includes(WILDCARD)) {
@@ -3783,26 +3880,183 @@ ${headers_dump.join("\n")}`);
     };
   };
 
-  // src/processors/select_handler.ts
-  var SelectHandler = class extends AbstractProcessor {
+  // src/processors/select_processor.ts
+  var SelectProcessor = class extends AbstractProcessor {
     constructor() {
       super();
     }
     process = (fragment) => {
       fragment.querySelectorAll(`[${KEYWORDS.SELECT.name}]`).forEach((element) => {
         this.logger.info(`Processing element ${Util.truncate(element.outerHTML)}`);
-        const xx = new Select(element);
+        new Select(element);
       });
     };
     postprocess = () => {
     };
   };
 
+  // src/modules/form.ts
+  var logger10 = new Logger("Form");
+  var handler_tracker2 = HandlerTracker.getInstance();
+  var Form = class {
+    form;
+    form_str;
+    is_dirty;
+    targets_selector;
+    confirm_dialog;
+    accept_url;
+    dismiss_url;
+    constructor(form) {
+      this.form = form;
+      this.form_str = Util.serialize_form(this.form);
+      this.is_dirty = false;
+      this.targets_selector = "";
+      this.confirm_dialog = DialogFactory.create(form);
+      this.accept_url = "";
+      this.dismiss_url = "null";
+      const target = (form.getAttribute(PARAMETERS.TARGET.name) ?? "").trim();
+      const dialog = DialogFactory.create(form);
+      const form_actions = [
+        { name: "nd-accept", element: form.querySelector("[nd-accept]"), handler: this.accept, required: true },
+        { name: "nd-apply", element: form.querySelector("[nd-apply]"), handler: this.apply, required: false },
+        { name: "nd-dismiss", element: form.querySelector("[nd-dismiss]"), handler: this.dismiss, required: false },
+        { name: "nd-revert", element: form.querySelector("[nd-revert]"), handler: this.revert, required: false },
+        { name: "nd-clear", element: form.querySelector("[nd-clear]"), handler: this.clear, required: false }
+      ];
+      form_actions.forEach((a) => {
+        a.required && !a.element ? logger10.error(`Required element with an '${a.name}' attribute is required !`) : {};
+        a.element ? handler_tracker2.add_listener(a.element, "click", a.handler) : {};
+        a.name === "nd-accept" && a.element ? this.accept_url = a.element.getAttribute("nd-url") ?? "" : {};
+        a.name === "nd-dismiss" && a.element ? this.dismiss_url = a.element.getAttribute("nd-url") ?? "" : {};
+      });
+      form.querySelectorAll("[name]").forEach((field) => {
+        handler_tracker2.add_listener(field, "change", this.on_change);
+      });
+      handler_tracker2.add_listener(this.form, "submit", this.on_submit);
+      handler_tracker2.add_listener(this.form, ND_EVENTS.FORM_RESET, this.on_reset_request);
+      handler_tracker2.add_listener(this.form, ND_EVENTS.RESET, this.on_reset_request);
+    }
+    close = async (reason) => {
+      logger10.info(`Closing form. Reason: '${reason}.'`);
+      switch (reason) {
+        case "accept":
+          this.accept_url ? await Fetcher.get().fetch_data(this.accept_url) : {};
+          break;
+        case "dismiss":
+          this.dismiss_url ? await Fetcher.get().fetch_data(this.dismiss_url) : {};
+          break;
+      }
+      document.dispatchEvent(new CustomEvent("nd:close:custom"));
+    };
+    save_state = () => {
+      logger10.info("Saving form state.");
+      this.form_str = Util.serialize_form(this.form);
+      this.is_dirty = false;
+    };
+    on_reset_request = (event) => {
+      this.form.reset();
+      const first_input = this.form.querySelector("input");
+      first_input ? first_input.focus() : {};
+    };
+    on_change = () => {
+      this.is_dirty = this.form_str !== Util.serialize_form(this.form);
+    };
+    on_submit = (event) => {
+      event.preventDefault();
+    };
+    confirm = async () => {
+      this.form.setAttribute("novalidate", "");
+      const result = this.confirm_dialog ? await this.confirm_dialog.execute() === "ACCEPT" /* ACCEPT */ : true;
+      this.form.removeAttribute("novalidate");
+      const first_input = this.form.querySelector("input");
+      first_input ? first_input.focus() : {};
+      return result;
+    };
+    accept = async () => {
+      if (!this.form.reportValidity())
+        return;
+      logger10.info(`Submit: submitting. Form is valid.`);
+      const reply = await Fetcher.get().send_form(this.form, "accept");
+      reply ? this.update_targets(reply) : {};
+      this.close("accept");
+    };
+    update_targets = (reply) => {
+      const targets = Util.get_targets(this.targets_selector);
+      if (reply && targets) {
+        const fragment = Util.create_fragment(reply);
+        targets.forEach((target) => {
+          Util.clear_node(target);
+          Util.insert_fragment(target, fragment, false, true);
+        });
+      }
+    };
+    apply = async () => {
+      if (!this.is_dirty) {
+        logger10.info("Apply: no changes.");
+        return;
+      }
+      if (!this.form.reportValidity())
+        return;
+      logger10.info(`Apply: submitting. Form is valid.`);
+      const reply = await Fetcher.get().send_form(this.form, "apply");
+      reply ? this.update_targets(reply) : {};
+      this.save_state();
+    };
+    dismiss = async () => {
+      logger10.info("Dismissing, dirty form: ", this.is_dirty);
+      let do_proceed = true;
+      this.is_dirty ? do_proceed = await this.confirm() : {};
+      do_proceed ? this.close("dismiss") : {};
+    };
+    clear = async () => {
+      logger10.info("Clearing, dirty form: ", this.is_dirty);
+      let do_proceed = true;
+      if (this.is_dirty)
+        do_proceed = await this.confirm();
+      do_proceed ? this.form.reset() : {};
+    };
+    revert = async () => {
+      logger10.info("Revering, dirty form: ", this.is_dirty);
+      if (!this.is_dirty) {
+        logger10.info("Revert: no changes.");
+        return;
+      }
+      if (await this.confirm()) {
+        logger10.info("Revert: restoring previous state.");
+        Util.deserialize_form(this.form, this.form_str);
+        this.is_dirty = false;
+      } else {
+        logger10.info("Revert: action cancelled.");
+      }
+    };
+  };
+
+  // src/processors/form_processor.ts
+  var FormProcessor = class extends AbstractProcessor {
+    constructor() {
+      super();
+    }
+    /**
+     * Process a given fragment.
+     */
+    process = (fragment) => {
+      fragment.querySelectorAll(`[${KEYWORDS.FORM.name}]`).forEach((element) => {
+        const ff = new Form(element);
+        this.logger.info("New form instance created.");
+      });
+    };
+    /**
+     * Clean the DOM (remove unused handlers)
+     */
+    postprocess = () => {
+    };
+  };
+
   // src/main/main.ts
-  var initialize_document = () => {
-    const styles = `<style id="nd-style">${ND_STYLES}</style>`;
+  var insert_styles = () => {
+    const styles = `<style id="nd-styles">${ND_STYLES}</style>`;
     let fragment = Util.create_fragment(styles);
-    document.querySelector("head")?.lastElementChild?.after(fragment);
+    document.head.append(fragment);
   };
   Core.init().then((core) => {
     console.info(BANNER);
@@ -3811,7 +4065,7 @@ ${headers_dump.join("\n")}`);
   });
   var on_dom_loaded = () => {
     removeEventListener("DOMContentLoaded", on_dom_loaded);
-    initialize_document();
+    insert_styles();
     nd_core.set_main_container();
     console.info(`INFO | Core | ${PROGNAME} : ready !`);
     check_fragment(document.body);
@@ -3825,7 +4079,8 @@ ${headers_dump.join("\n")}`);
       EnvironmentProcessor.getInstance(),
       TestProcessor.getInstance(),
       ContextProcessor.getInstance(),
-      SelectHandler.getInstance()
+      SelectProcessor.getInstance(),
+      FormProcessor.getInstance()
     ];
     Util.refresh(document.body);
   };

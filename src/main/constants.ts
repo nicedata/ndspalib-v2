@@ -34,17 +34,14 @@ export const TRUNCATE_LENGTH = 100;
 export const ND_PREFIX = 'nd-';
 export const DATA_PREFIX = 'data-';
 
-// Overlay modes
-export enum OVERLAY_MODE {
-    MODAL, // Modal dialogs
-    TRANSIENT, // Alerts, toasts, ....
-};
-
+export const CLICK = 'click';
+export const KEYDOWN = 'keydown';
+export const CHANGE = 'change';
 
 // export const INFOS = _INFOS;
 export const PROGNAME = `${_INFOS.PROGNAME} ${_INFOS.VERSION}`;
 export const VERSION = _INFOS.VERSION;
-export const TARGET_NONE = ":none:";
+export const NONE = ":none:";
 
 export const ND_EVENTS = {
     // Core events

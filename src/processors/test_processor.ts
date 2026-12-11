@@ -19,7 +19,7 @@ export class TestProcessor extends AbstractProcessor {
         // Process this fragment
         elements.forEach((element) => {
             this.logger.info(`Processing '${KEYWORDS.TEST.name}' on element`, element);
-            if (check_fragment(element) == CheckResult.SUCCESS) {
+            if (check_fragment(element) === CheckResult.SUCCESS) {
                 new Parameter(element);
             }
         });

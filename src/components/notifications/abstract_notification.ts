@@ -1,6 +1,5 @@
-import { OVERLAY_MODE, TOAST_DELAY_MS } from "../../main/constants";
-import { AlertSeverity } from "../../main/types";
-import { Fetcher } from "../../modules/fetcher";
+import { TOAST_DELAY_MS } from "../../main/constants";
+import { OVERLAY_MODE } from "../../main/types";
 import { Logger } from "../../modules/logger";
 import { Util } from "../../modules/util";
 

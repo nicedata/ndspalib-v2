@@ -1,8 +1,9 @@
 import { AbstractProcessor } from "./abstract_processor";
 import { ND_EVENTS, NO_CONTEXT } from "../main/constants";
-import { KEYWORDS } from "../syntax/syntax";
+import { KEYWORDS, PARAMETERS } from "../syntax/syntax";
 import { Logger } from "../modules/logger";
 import { Util } from "../modules/util";
+import { HandlerTracker } from "../trackers/handler_tracker";
 
 const logger = new Logger('Context');
 
@@ -94,15 +95,37 @@ export class ContextProcessor extends AbstractProcessor {
         return this.active_context;
     };
 
-    public set_context = (name: string): void => {
-        this.active_context = name;
+    public set_context = (context: string): void => {
+        this.active_context = context;
         this.apply_context();
     };
 
+    // private trapped_handler = (handler: EventListener): EventListener => {
+    //     return (event: Event): void => {
+    //         const target = event.target as HTMLElement;
+    //         handler(event);
+
+    //         const context = target.getAttribute('nd-set-context');
+    //         context ? ContextProcessor.getInstance().set_context(context) : {};
+    //     };
+    // };
+
+
+    private click_handler = (event: Event): void => {
+        console.log('CT>', event.target);
+        const context = (event.target as Element).getAttribute(PARAMETERS.SETCONTEXT.name) || '';
+        if (this.contexts.flatMap(c => c.name).includes(context)) {
+            this.active_context = context;
+            this.apply_context();
+            return;
+        }
+        this.logger.error(`Context '${context}' is not defined. Is a context template missing ?`);
+    };
+
     public process = (fragment: HTMLElement): void => {
-        const elements = fragment.querySelectorAll(`[${KEYWORDS.CONTEXT.name}]`);
-        // Add contexts
-        elements.forEach((element: Element) => {
+        // console.log('Process>', fragment.querySelectorAll(`[${PARAMETERS.SETCONTEXT.name}]`).length);
+        // Process context definitions
+        fragment.querySelectorAll(`[${KEYWORDS.CONTEXT.name}]`).forEach((element: Element) => {
             const source = element.outerHTML;
 
             this.logger.info(`Processing '${KEYWORDS.CONTEXT.name}' on element`, Util.truncate(source));
@@ -110,11 +133,26 @@ export class ContextProcessor extends AbstractProcessor {
             // If not already present, add !
             this.contexts.find((ctx) => ctx.source === source) ? {} : this.contexts.push(new Context(element as HTMLElement));
         });
+
+        // Process context setting elements
+        fragment.querySelectorAll(`[${PARAMETERS.SETCONTEXT.name}]`).forEach((element: Element) => {
+            // console.log('E>', element);
+            const source = element.outerHTML;
+            this.logger.info(`Processing '${PARAMETERS.SETCONTEXT.name}' on element`, Util.truncate(source));
+
+            // Context switches are handled in the HandlerTracker.
+            // This is why an empty function is supplied here.
+            HandlerTracker.getInstance().add_listener(element as HTMLElement, "click", () => { }, 'set-context', false);
+        });
     };
 
 
     public postprocess = (): void => {
+        // TODO : add set-context click handlers here !
         this.logger.info(`Postprocessing ${this.contexts.length} context(s).`);
+        document.body.querySelectorAll(`[${PARAMETERS.SETCONTEXT.name}]`).forEach(e => {
+            // console.log('Postprocess>', e);
+        });
         this.apply_context();
     };
 };

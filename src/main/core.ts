@@ -10,6 +10,7 @@ import { Alert } from "../components/notifications/alert";
 import { Toast } from "../components/notifications/toast";
 import { ContextProcessor } from "../processors/context_processor";
 import { EnvironmentProcessor } from "../processors/environment_processor";
+import { KEYWORDS, PARAMETERS } from "../syntax/syntax";
 
 export class Core {
     private static _instance: Core;
@@ -29,13 +30,12 @@ export class Core {
             return Core._instance;
         }
         Core._instance = this;
-
         Object.preventExtensions(this);
     };
 
     set_main_container: () => void = () => {
-        const nd_main = document.querySelector("[nd-main]");
-        nd_main ? this.main_container = nd_main : this.logger.warn(`No 'nd-main' element found in the document !`);
+        const nd_main = document.querySelector(`[${KEYWORDS.MAIN.name}]`);
+        nd_main ? this.main_container = nd_main : this.logger.warn(`No '${KEYWORDS.MAIN.name}' element found in the document !`);
     };
 
     alert = (severity: AlertSeverity, message: string) => {

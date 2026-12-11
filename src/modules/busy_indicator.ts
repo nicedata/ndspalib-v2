@@ -12,7 +12,7 @@
  * @returns The busy indicator container element.
  */
 const get_or_create_busy_indicator = () => {
-    let container = document.querySelector<HTMLDivElement>('.nd-busy');
+    let container = document.querySelector('.nd-busy') as HTMLElement;
     if (!container) {
         container = document.createElement('div');
         container.classList.add('nd-busy');

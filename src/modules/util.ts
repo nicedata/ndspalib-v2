@@ -1,4 +1,5 @@
-import { ND_EVENTS, OVERLAY_MODE, TRUNCATE_LENGTH } from "../main/constants";
+import { ND_EVENTS, TRUNCATE_LENGTH } from "../main/constants";
+import { OVERLAY_MODE } from '../main/types';
 import { check_fragment } from "../syntax/syntax";
 import { Logger } from "./logger";
 import { v4 as uuidv4 } from 'uuid';
@@ -109,7 +110,13 @@ export class Util {
         if (typeof selector !== "string") return ifempty ? [ifempty] : [];
 
         // Cleanup: remove duplicate spaces, split and produce a comma-separated string
-        selector = selector.trim().replace(/\s+/g, " ").split(" ").join(",");
+        const temp_selector = selector.trim().replace(/\s+/g, " ").split(" ");
+
+        // Remove the ::none:: target
+        const i = temp_selector.indexOf('::none::');
+        i > -1 ? temp_selector.splice(i, 1) : {};
+
+        selector = temp_selector.join(',');
 
         // Get the elements, eventually add the element (ifempty) if querySelectorAll returns nothing
         return selector ? Array.from(document.querySelectorAll(selector)) : ifempty ? [ifempty] : [];

@@ -8,7 +8,7 @@ const logger = new Logger('Parameters');
 export class Parameter {
     private data: Record<string, any> = {};
 
-    constructor(private element: Element) {
+    constructor(element: Element) {
         const data = (element.getAttribute(PARAMETERS.PARAMS.name) || '').trim();
         this.data = data ? Util.to_json(data) : {};
         // Cleanup
@@ -19,7 +19,7 @@ export class Parameter {
         return this.data[key] || deflt;
     };
 
-    set = (key: string, value: any, replace: boolean = false): KVPair => {
+    set_if_not_set = (key: string, value: any, replace: boolean = false): KVPair => {
         this.data[key] = (key in this.data && !replace) ? this.data[key] : value;
         return this.data[key];
     };

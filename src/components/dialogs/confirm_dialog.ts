@@ -1,8 +1,10 @@
-import { AbstractDialog } from "./abstract_dialog";
+import { AbstractDialog, DATA_ACCEPT_SELECTOR, DATA_DISMISS_SELECTOR } from "./abstract_dialog";
 import { DialogResult } from "../../main/types";
 import { Fetcher } from "../../modules/fetcher";
+import { CLICK, KEYDOWN, NONE } from "../../main/constants";
+import { Util } from "../../modules/util";
 
-const HTML_TEMPLATE = `
+const HTML_TEMPLATE = Util.compress(`
 <dialog id="$id" class="nd-modal" role="document">
     <div class="nd-modal-content">
         <h5 class="nd-header">$title</h5>
@@ -12,15 +14,7 @@ const HTML_TEMPLATE = `
             <button data-dismiss class="btn btn-primary" style="width: 7rem">$dismiss_label</button>
         </div>
     </div>
-</dialog>`;
-
-const DEFAULTS: Record<string, string> = {
-    title: 'Confirm dialog title (unset)',
-    message: 'Confirm message (unset)',
-    accept_label: '?Confirm',
-    dismiss_label: '?Dismiss',
-    dismiss_url: '',
-};
+</dialog>`);
 
 export class DlgConfirm extends AbstractDialog {
     private accept_btn?: HTMLButtonElement;
@@ -28,16 +22,11 @@ export class DlgConfirm extends AbstractDialog {
 
     constructor(private element: Element) {
         super(element, HTML_TEMPLATE);
-
-        // Set eventually unset values    
-        for (let key in DEFAULTS) {
-            this.params.set(key, DEFAULTS[key]);
-        }
     }
 
     private accept_handler = (e: Event) => {
         this.return_value = DialogResult.ACCEPT;
-        this.dismiss_url = undefined;
+        this.dismiss_url = NONE;
         this.close();
     };
 
@@ -46,20 +35,28 @@ export class DlgConfirm extends AbstractDialog {
         this.close();
     };
 
+    escape_handler = (evt: KeyboardEvent): void => {
+        if (!this.is_esc_key(evt)) return;
+        this.return_value = DialogResult.ESCAPED;
+        this.dismiss_url = NONE;
+        this.close();
+    };
+
     attach_event_handlers = (): void => {
-        this.accept_btn = this.dialog_instance?.querySelector('[data-accept]') as HTMLButtonElement;
-        this.dismiss_btn = this.dialog_instance?.querySelector('[data-dismiss]') as HTMLButtonElement;
-        this.accept_btn?.addEventListener('click', this.accept_handler);
-        this.dismiss_btn?.addEventListener('click', this.dismiss_handler);
+        this.accept_btn = this.dialog_instance?.querySelector(DATA_ACCEPT_SELECTOR) as HTMLButtonElement;
+        this.dismiss_btn = this.dialog_instance?.querySelector(DATA_DISMISS_SELECTOR) as HTMLButtonElement;
+        this.accept_btn?.addEventListener(CLICK, this.accept_handler);
+        this.dismiss_btn?.addEventListener(CLICK, this.dismiss_handler);
+        document.addEventListener(KEYDOWN, this.escape_handler);
     };
 
 
     close = (): void => {
-        this.accept_btn?.removeEventListener('click', this.accept_handler);
-        this.dismiss_btn?.removeEventListener('click', this.dismiss_handler);
+        this.accept_btn?.removeEventListener(CLICK, this.accept_handler);
+        this.dismiss_btn?.removeEventListener(CLICK, this.dismiss_handler);
+        document.removeEventListener(KEYDOWN, this.escape_handler);
         this.dialog_instance?.remove();
-
-        this.dismiss_url ? Fetcher.get().redirect_to(this.dismiss_url) : {};
+        (this.dismiss_url && this.dismiss_url !== NONE) ? Fetcher.get().redirect_to(this.dismiss_url) : {};
     };
 
 }

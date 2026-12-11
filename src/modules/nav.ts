@@ -36,7 +36,7 @@ export class Nav {
         (this.element as HTMLElement).style.cursor = "pointer";
 
         // Add our own click handler
-        handler_tracker.add_listener(element as HTMLElement, "click", this.click_handler);
+        handler_tracker.add_listener(element as HTMLElement, "click", this.click_handler, 'nav');
     }
 
     click_handler = async (event: Event) => {
@@ -47,6 +47,9 @@ export class Nav {
         const do_proceed = dialog ? await dialog.execute() === DialogResult.ACCEPT : true;
 
         if (!do_proceed)
+            return;
+
+        if (!this.targets.length)
             return;
 
         const payload = {}; // ! To adapt !

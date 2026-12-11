@@ -5,10 +5,13 @@ import JSON5 from 'json5';
 import { Util } from "./util";
 import { ND_EVENTS } from "../main/constants";
 import { Fetcher } from "./fetcher";
-import { KEYWORDS, PARAMETERS } from "../syntax/syntax";
+import { check_fragment, KEYWORDS, PARAMETERS } from "../syntax/syntax";
+import { ContextProcessor } from "../processors/context_processor";
+
+
+const LOGGER = new Logger("Link", true);
 
 export class Link {
-    static LOGGER = new Logger("Link", true);
     logger: Logger;
     dialog: null;
     url: string;
@@ -19,7 +22,7 @@ export class Link {
     confirm_template_id: string;
 
     constructor(public element: Element) {
-        this.logger = Link.LOGGER;
+        this.logger = LOGGER;
         this.url = '';
         this.dialog = null;
         this.action = null;
@@ -101,18 +104,18 @@ export class Link {
         this.targets = element.getAttribute(PARAMETERS.TARGET.name) || '';
 
         // Get the reset target(s)
-        this.resets = element.getAttribute('nd-reset') || '';
+        this.resets = element.getAttribute(PARAMETERS.RESET.name) || '';
 
         // Add a tracked 'click' handler
-        handler_tracker.add_listener(element as HTMLElement, "click", this.click_handler);
+        handler_tracker.add_listener(element as HTMLElement, "click", this.click_handler, 'link', false);
         this.logger.info(`New Link created (${element.getAttribute(PARAMETERS.TRACKID.name)}).`);
     }
 
-    click_handler = async (event: Event) => {
-        event.preventDefault(); // Trap the default (click) handler
-        let do_proceed = true;
+    click_handler = (event: Event): void => {
+        event.stopImmediatePropagation(); // disable onclick="" ...
 
-        let nd_params = this.element.getAttribute("nd-params");
+        let do_proceed = true;
+        let nd_params = this.element.getAttribute(PARAMETERS.PARAMS.name);
         let payload = {};
         if (nd_params) {
             nd_params = nd_params.replace(/(['"])?([a-z0-9A-Z_]+)(['"])?:/g, '"$2": ');
@@ -161,7 +164,7 @@ export class Link {
     static create_link = (element: Element, url: string) => {
         element.setAttribute(KEYWORDS.NAV.name, "");
         element.setAttribute(PARAMETERS.URL.name, url);
-        return new Link(element);
+        const link = new Link(element);
     };
 
     static clear_link = (element: Element) => {

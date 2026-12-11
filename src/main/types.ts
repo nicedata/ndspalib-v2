@@ -5,6 +5,13 @@ export interface KeyValuePair<K, V> {
 
 export type KVPair = Record<string, any>;
 
+// Overlay modes
+export enum OVERLAY_MODE {
+    MODAL, // Modal dialogs
+    TRANSIENT, // Alerts, toasts, ....
+};
+
+
 export enum CheckResult {
     SUCCESS = 'SUCCESS',
     FAILURE = 'FAILURE',
@@ -15,6 +22,7 @@ export enum DialogResult {
     ACCEPT = 'ACCEPT',
     DISMISS = 'DISMISS',
     APPLY = 'APPLY',
+    ESCAPED = 'ESCAPED'
 }
 
 export enum AlertSeverity {

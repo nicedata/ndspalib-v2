@@ -10,6 +10,7 @@
  */
 import { Util } from "../modules/util";
 import { AbstractProcessor } from "../processors/abstract_processor";
+import { ContextProcessor } from "../processors/context_processor";
 
 
 /**
@@ -20,17 +21,31 @@ class TrackedItem {
     weakref: WeakRef<HTMLElement>;
     trackid: string;
     event: string;
+    origin: string;
+    tag_name: string;
     handler: EventListenerOrEventListenerObject;
     use_capture: boolean;
 
-    constructor(weakref: WeakRef<HTMLElement>, trackid: string, event: string, handler: EventListenerOrEventListenerObject, use_capture: boolean) {
+    constructor(weakref: WeakRef<HTMLElement>, trackid: string, event: string, handler: EventListener, origin: string, tag_name: string, use_capture: boolean) {
         this.weakref = weakref; // A WeakRef to the element
         this.trackid = trackid; // The tracker ID (from the data-ndtrack attribute)
         this.event = event; //The event to listen for
+        this.origin = origin;
+        this.tag_name = tag_name.toLowerCase();
         this.handler = handler; // The event handler function
         this.use_capture = use_capture; // The use_capture flag for the event listener
     }
 }
+
+const trapped_handler = (handler: EventListener): EventListener => {
+    return (event: Event): void => {
+        const target = event.target as HTMLElement;
+        handler(event);
+        const context = target.getAttribute('nd-set-context');
+        context ? ContextProcessor.getInstance().set_context(context) : {};
+    };
+};
+
 
 /**
  * HandlerTracker is a singleton class that keeps track of event handlers added to elements in the DOM.
@@ -52,6 +67,8 @@ export class HandlerTracker extends AbstractProcessor {
     postprocess = (): void => {
         const tracker_count = this.tracked_handlers.length;
         this.logger.info(`Postprocessing : ${tracker_count} handler(s) to check.`);
+        // Sorted handlers log
+        // console.log(this.tracked_handlers.sort((a, b) => { return a.trackid.localeCompare(b.trackid); }));
         if (this.tracked_handlers.length === 0) return;
 
         // We use slice() to create a copy of the tracked_handlers array because we will modify the original array while iterating.
@@ -92,13 +109,15 @@ export class HandlerTracker extends AbstractProcessor {
      * @param {*} handler
      * @param {*} use_capture
      */
-    add_listener = (element: HTMLElement, event: string, handler: EventListenerOrEventListenerObject, use_capture = false) => {
-        const trackid = element.dataset.ndtrack ?? Util.randomUUID();
+    add_listener = (element: HTMLElement, event: string, handler: EventListener, origin: string = '', use_capture: boolean = false) => {
+        // Tracked ID
+        const trackid = element.dataset.ndtrack ? element.dataset.ndtrack : Util.randomUUID();
         element.dataset.ndtrack = trackid;
 
         const weakref = new WeakRef(element);
-        weakref.deref()?.addEventListener(event, handler, use_capture);
-        const tracked_item = new TrackedItem(weakref, trackid, event, handler, use_capture);
+        const new_handler = trapped_handler(handler);
+        weakref.deref()?.addEventListener(event, new_handler, use_capture);
+        const tracked_item = new TrackedItem(weakref, trackid, event, new_handler, origin, element.tagName, use_capture);
         this.tracked_handlers.push(tracked_item);
         this.logger.info(`Tracking '${event}' handler on element '${element.tagName.toLowerCase()}' (${trackid}).`);
         this.logger.info(`Total handler(s): ${this.tracked_handlers.length}.`);
